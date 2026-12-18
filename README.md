@@ -4,15 +4,15 @@ On Chrome/Opera:
 
 The changes are :
 
-1/ If a picture is not validated, it will be in orange 
+# 1/ If a picture is not validated, it will be in orange 
 
 ![image](assets/ebird1.png)
 
-2/ If it's your list, you can "See the location" directly
+# 2/ If it's your list, you can "See the location" directly
 
 ![image](assets/ebird2.png)
 
-3/ Get Merlin ID on all pictures
+# 3/ Get Merlin ID on all pictures
 
 * ![image](assets/ebird3.png)
    * For the Oriole, Merlin ID is not sure (37-41%, in orange).
@@ -22,8 +22,13 @@ The changes are :
 * ![image](assets/ebird5.png)
   * For the Flycatcher, Merlin ID doesn't know if it is ok or not.
 
-4/ Get altitude of a hotspot
+# 4/ Get altitude of a hotspot
 
 ![image](assets/ebird6.png)
 
-5/ Trip report with CSV extension
+# 5/ Trip report with CSV extension
+![image](assets/ebird7.png)
+![image](assets/ebird8.png)
+
+# 6/ Link to NFOM (in French)
+![image](assets/ebird9.png)

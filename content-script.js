@@ -41,8 +41,8 @@ if (/^\/checklist\/S\d+$/.test(path)) {
                     else if (node.querySelectorAll) node.querySelectorAll("img").forEach(watchImage);
                 }
             }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
     });
 
     function checkUnderReview(img) {
@@ -75,6 +75,59 @@ if (/^\/checklist\/S\d+$/.test(path)) {
         }
     }
 
+    (async function addReviewLinkChecker() {
+        const PROCESSED_ATTR = 'data-extra-review-added';
+
+        function addReviewLinks(root = document) {
+            // Find the existing review links inside the observation tools blocks
+            const links = root.querySelectorAll(
+            '.Observation-tools a.Observation-tools-item[href*="review.ebird.org/admin/qr.htm"]'
+            );
+
+            links.forEach((link) => {
+            if (link.hasAttribute(PROCESSED_ATTR)) return;
+
+            let obsId;
+            try {
+                obsId = new URL(link.href).searchParams.get('obsId');
+            } catch (e) {
+                return;
+            }
+            if (!obsId) return;
+
+            link.setAttribute(PROCESSED_ATTR, '1');
+
+            // Clone the original link so it keeps the same look (icon + text)
+            const newLink = link.cloneNode(true);
+            newLink.href = `https://review.ebird.org/review/observations/${encodeURIComponent(obsId)}`;
+            newLink.title = 'Review observation (new)';
+            newLink.target = '_blank';
+            newLink.rel = 'noopener';
+            newLink.removeAttribute('data-ga-click'); // avoid duplicate analytics events
+            newLink.setAttribute(PROCESSED_ATTR, '1');
+
+            // Optional: change the label so you can tell them apart
+            newLink.querySelectorAll('span').forEach((s) => {
+                if (s.textContent.trim() === 'Review') s.textContent = 'Review (new)';
+            });
+
+            link.insertAdjacentElement('afterend', newLink);
+            });
+        }
+
+        // Initial run
+        addReviewLinks();
+
+        // eBird loads content dynamically, so watch for new nodes
+        const observer = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+            for (const node of m.addedNodes) {
+                if (node.nodeType === 1) addReviewLinks(node);
+            }
+            }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        })();
 
     (() => {
         const section = document.querySelector('section[aria-labelledby="primary-details"]');
@@ -118,8 +171,8 @@ if (/^\/checklist\/S\d+$/.test(path)) {
         // --- 2. Get lat/lng from Google Maps link ---
         const mapsLink = document.querySelector('a[href*="maps/search/?api=1&query="]');
         const coordsMatch = mapsLink?.href.match(
-	  /query=(-?[\d.]+(?:[eE][+-]?\d+)?),(-?[\d.]+(?:[eE][+-]?\d+)?)/
-	);
+            /query=(-?[\d.]+(?:[eE][+-]?\d+)?),(-?[\d.]+(?:[eE][+-]?\d+)?)/
+        );
         if (!coordsMatch) {
            console.warn('[ebird-plugin] Could not find coordinates');
            return;
@@ -278,29 +331,28 @@ if (/^\/hotspot\/L\d+$/.test(path)) {
         badge.textContent = ' … altitude';
         badge.style.marginLeft = '0.5rem';
         badge.style.fontWeight = 'bold';
-        placeLinks.appendChild(badge);
 
         try {
-	    const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`);
-	    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-	    const data = await res.json();
+            const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
 
-	    const altitude = data?.elevation?.[0] ?? null;
+            const altitude = data?.elevation?.[0] ?? null;
+            placeLinks.appendChild(badge);
+            if (altitude == null) {
+                console.warn('[ebird-plugin] Could not parse altitude field from response', data);
+                badge.textContent = ' ⛰ ?';
+                badge.title = 'See console for raw response';
+                return;
+            }
 
-	    if (altitude == null) {
-		console.warn('[ebird-plugin] Could not parse altitude field from response', data);
-		badge.textContent = ' ⛰ ?';
-		badge.title = 'See console for raw response';
-		return;
-	    }
-
-	    badge.textContent = ` ⛰ ${altitude} m`;
-	    badge.title = 'Elevation via Open-Meteo';
-	} catch (err) {
-	    console.warn('[ebird-plugin] Elevation fetch failed:', err);
-	    badge.textContent = ' ⛰ error';
-	    badge.title = String(err);
-	}
+            badge.textContent = ` ⛰ ${altitude} m`;
+            badge.title = 'Elevation via Open-Meteo';
+        } catch (err) {
+            console.warn('[ebird-plugin] Elevation fetch failed:', err);
+            badge.textContent = ' ⛰ error';
+            badge.title = String(err);
+        }
     })();
 }
 
